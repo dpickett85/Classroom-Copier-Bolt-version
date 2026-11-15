@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { MockClassroomProvider } from '../adapters/mock/mock-classroom-provider.js'
-import { FIXTURE_KEYS } from '../fixtures/index.js'
+import { FIXTURE_KEYS, ACCOUNT_JAMIE } from '../fixtures/index.js'
 import { createTestDb, type TestDb } from '../../test/helpers/db.js'
 import { PreflightEngine } from './preflight-engine.js'
+import { currentSchoolYear } from '@classroom-copier/shared'
 
 let db: TestDb
 let engine: PreflightEngine
@@ -259,5 +260,184 @@ describe('F15 — topic reuse (Decision D, PM §6.8)', () => {
   it('records no reuse at all when the destination has no topics', async () => {
     const result = await run(FIXTURE_KEYS.F1)
     expect(result.topicReuse).toEqual([])
+  })
+})
+
+/* ------------------------------------------------------------------ *
+ * The pagination regression: a source course whose topics overflow one
+ * page. The scan used to read topics with a single un-paginated call, so
+ * dated topics past the first page were invisible to the date-shift
+ * disclosure — with "copy some", a teacher could pick a topic the scan
+ * never date-checked, and with "copy all" only the first page was ever
+ * shifted. The mock's forcePageSize option makes the overflow explicit.
+ * ------------------------------------------------------------------ */
+
+describe('preflight scan reads ALL pages of source topics', () => {
+  const PAGE = 20
+  const TOPIC_COUNT = 45
+  // Pages one and two hold undated names; page three holds dated ones.
+  const sourceId = 'course-dates-paginated'
+  const targetId = 'course-dates-target'
+
+  beforeAll(async () => {
+    await db.prisma.mockCourse.create({
+      data: { id: sourceId, ownerAccountId: ACCOUNT_JAMIE, name: 'Many topics', state: 'ACTIVE', fixtureKey: null },
+    })
+    await db.prisma.mockCourse.create({
+      data: { id: targetId, ownerAccountId: ACCOUNT_JAMIE, name: 'Dates target', state: 'ACTIVE', fixtureKey: null },
+    })
+    for (let i = 0; i < TOPIC_COUNT; i++) {
+      await db.prisma.mockTopic.create({
+        data: {
+          id: `topic-pg-${i}`,
+          courseId: sourceId,
+          name: i >= 40 ? 'Sep 8-12' : `Plain topic ${i}`,
+          sortOrder: i,
+        },
+      })
+    }
+    // One dated post on the LAST topic, so the scan has something to scan.
+    await db.prisma.mockCourseWork.create({
+      data: {
+        id: 'cw-pg-1',
+        courseId: sourceId,
+        title: 'Sep 8 worksheet',
+        workType: 'ASSIGNMENT',
+        state: 'PUBLISHED',
+        topicId: 'topic-pg-44',
+        creationTime: new Date(2025, 8, 8),
+        updateTime: new Date(2025, 8, 8),
+        createdOrder: 0,
+      },
+    })
+  })
+
+  function engineWithSmallPages(): PreflightEngine {
+    return new PreflightEngine(
+      db.prisma,
+      new MockClassroomProvider(db.prisma, { forcePageSize: PAGE }),
+    )
+  }
+
+  it('detects dates on a topic that lives BEYOND the first page (copy all)', async () => {
+    const result = await engineWithSmallPages().run({
+      accountId: ACCOUNT_JAMIE,
+      sourceCourseId: sourceId,
+      targetCourseId: targetId,
+    })
+    expect(result.topicDateUpdates.map((u) => u.sourceTopicName)).toContain('Sep 8-12')
+  })
+
+  it('detects dates on a beyond-page-one topic when only THAT topic is picked', async () => {
+    const result = await engineWithSmallPages().run({
+      accountId: ACCOUNT_JAMIE,
+      sourceCourseId: sourceId,
+      targetCourseId: targetId,
+      topicIds: ['topic-pg-44'],
+    })
+    expect(result.topicDateUpdates.map((u) => u.sourceTopicName)).toContain('Sep 8-12')
+  })
+
+  it('persists the beyond-page-one date update on the scan row', async () => {
+    const result = await engineWithSmallPages().run({
+      accountId: ACCOUNT_JAMIE,
+      sourceCourseId: sourceId,
+      targetCourseId: targetId,
+    })
+    const stored = await db.prisma.preflightScan.findUnique({ where: { id: result.scanId } })
+    const parsed = JSON.parse(stored!.topicDateUpdatesJson) as Array<{ sourceTopicName: string }>
+    expect(parsed.map((u) => u.sourceTopicName)).toContain('Sep 8-12')
+  })
+})
+
+/* ------------------------------------------------------------------ *
+ * The school-year regression: a source course from LAST school year
+ * whose dated topics use same-season fall dates. Proximity alone cannot
+ * flag these (this year's date is closer to today), so the scan derives
+ * the course's school year from its posts' creation dates and shifts by
+ * exactly that gap.
+ * ------------------------------------------------------------------ */
+
+describe('preflight scan shifts dates using the source course school year', () => {
+  const current = currentSchoolYear()
+
+  it('flags a fall-dated topic from LAST school year (course created last Sep)', async () => {
+    // A course whose oldest post was created September of the previous school
+    // year's start = the whole course belongs to last school year.
+    const lastSep = new Date(current.startYear - 1, 8, 8)
+    const suffix = `last-${lastSep.getFullYear()}`
+    const sourceId = `course-sy-${suffix}`
+    const targetId = `course-sy-target-${suffix}`
+    await db.prisma.mockCourse.create({
+      data: { id: sourceId, ownerAccountId: ACCOUNT_JAMIE, name: 'Last year Algebra', state: 'ACTIVE', fixtureKey: null },
+    })
+    await db.prisma.mockCourse.create({
+      data: { id: targetId, ownerAccountId: ACCOUNT_JAMIE, name: 'This year Algebra', state: 'ACTIVE', fixtureKey: null },
+    })
+    await db.prisma.mockTopic.create({
+      data: { id: `topic-sy-${suffix}-a`, courseId: sourceId, name: 'Sep 8-12', sortOrder: 0 },
+    })
+    await db.prisma.mockTopic.create({
+      data: { id: `topic-sy-${suffix}-b`, courseId: sourceId, name: 'Unit 3 — Fractions', sortOrder: 1 },
+    })
+    await db.prisma.mockCourseWork.create({
+      data: {
+        id: `cw-sy-${suffix}-1`,
+        courseId: sourceId,
+        title: 'Sep 8 worksheet',
+        workType: 'ASSIGNMENT',
+        state: 'PUBLISHED',
+        topicId: `topic-sy-${suffix}-a`,
+        creationTime: lastSep,
+        updateTime: lastSep,
+        createdOrder: 0,
+      },
+    })
+
+    const result = await engine.run({
+      accountId: ACCOUNT_JAMIE,
+      sourceCourseId: sourceId,
+      targetCourseId: targetId,
+    })
+    const sep = result.topicDateUpdates.find((u) => u.sourceTopicName === 'Sep 8-12')
+    expect(sep).toBeDefined()
+    expect(sep!.updatedTopicName).not.toBe('Sep 8-12')
+  })
+
+  it('does NOT flag dated topics in a course from the CURRENT school year', async () => {
+    // Oldest post created this school year — dates are already current.
+    const thisFall = new Date(current.startYear, 8, 8)
+    const suffix = `this-${thisFall.getFullYear()}`
+    const sourceId = `course-sy-${suffix}`
+    const targetId = `course-sy-target-${suffix}`
+    await db.prisma.mockCourse.create({
+      data: { id: sourceId, ownerAccountId: ACCOUNT_JAMIE, name: 'Current year course', state: 'ACTIVE', fixtureKey: null },
+    })
+    await db.prisma.mockCourse.create({
+      data: { id: targetId, ownerAccountId: ACCOUNT_JAMIE, name: 'Any target', state: 'ACTIVE', fixtureKey: null },
+    })
+    await db.prisma.mockTopic.create({
+      data: { id: `topic-${suffix}`, courseId: sourceId, name: 'Sep 8-12', sortOrder: 0 },
+    })
+    await db.prisma.mockCourseWork.create({
+      data: {
+        id: `cw-${suffix}`,
+        courseId: sourceId,
+        title: 'Sep worksheet',
+        workType: 'ASSIGNMENT',
+        state: 'PUBLISHED',
+        topicId: `topic-${suffix}`,
+        creationTime: thisFall,
+        updateTime: thisFall,
+        createdOrder: 0,
+      },
+    })
+
+    const result = await engine.run({
+      accountId: ACCOUNT_JAMIE,
+      sourceCourseId: sourceId,
+      targetCourseId: targetId,
+    })
+    expect(result.topicDateUpdates).toEqual([])
   })
 })

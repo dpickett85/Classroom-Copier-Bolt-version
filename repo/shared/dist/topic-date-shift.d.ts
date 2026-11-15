@@ -51,11 +51,17 @@ export declare function findDateRanges(topicName: string): DateRange[];
  * years ago gets shifted forward two years; one from three years ago gets
  * three years, and so on.
  *
+ * `knownSchoolYearStart` — the calendar year the source course's school year
+ * began (e.g. 2025 for the 2025-26 year), as measured from the course's own
+ * post creation dates. When provided, dated topics shift by exactly that gap
+ * instead of being resolved by per-date proximity, which cannot tell a last
+ * fall's "Sep 8-12" from this fall's.
+ *
  * Topics with no date ranges, or whose dates are already in the current (or
  * a future) school year, are NOT included in the result.
  */
 export declare function findTopicsWithStaleDates(topics: Array<{
     id: string;
     name: string;
-}>, now?: Date): TopicDateUpdate[];
+}>, now?: Date, knownSchoolYearStart?: number): TopicDateUpdate[];
 export {};

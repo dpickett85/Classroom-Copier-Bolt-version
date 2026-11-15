@@ -154,13 +154,29 @@ function datesForSchoolYear(range, schoolYear) {
  * 1 if it's one year behind, 2 if two years behind, etc.
  * Returns -1 only when no valid candidate school year exists.
  *
- * A fall date like "Oct 26-30" is representable in BOTH the previous school
- * year and the current one — the calendar alone cannot disambiguate. Resolved
- * by PROXIMITY: the candidate school year whose start date is closest to
- * today wins. A topic named for this week is current; one whose only close
- * match is on a previous year's calendar is stale.
+ * Two resolution strategies:
+ *
+ * - KNOWN ORIGIN (`knownSchoolYearStart` provided): the scan knows which
+ *   school year the source course itself belongs to, from the creation dates
+ *   of its posts. Every dated topic in a course from school year N shifts by
+ *   exactly the gap to the current year — no per-date guessing. This is the
+ *   only strategy that catches same-season dates (a topic named "Sep 8-12"
+ *   copied from LAST fall is one year behind even though this fall's Sep 8-12
+ *   is closer to today).
+ * - PROXIMITY (no hint): the candidate school year whose start date is closest
+ *   to today wins, as before.
  */
-function yearsBehindCurrent(range, now) {
+function yearsBehindCurrent(range, now, knownSchoolYearStart) {
+    if (knownSchoolYearStart != null) {
+        const n = currentSchoolYear(now).startYear - knownSchoolYearStart;
+        if (n > 0)
+            return n;
+        return 0;
+    }
+    return yearsBehindByProximity(range, now);
+}
+/** The original proximity heuristic, kept for the no-hint path. */
+function yearsBehindByProximity(range, now) {
     let best = null;
     for (let n = 0; n <= 10; n++) {
         const sy = n === 0 ? currentSchoolYear(now) : schoolYearNYearsAgo(n, now);
@@ -204,10 +220,16 @@ function formatDate(d) {
  * years ago gets shifted forward two years; one from three years ago gets
  * three years, and so on.
  *
+ * `knownSchoolYearStart` — the calendar year the source course's school year
+ * began (e.g. 2025 for the 2025-26 year), as measured from the course's own
+ * post creation dates. When provided, dated topics shift by exactly that gap
+ * instead of being resolved by per-date proximity, which cannot tell a last
+ * fall's "Sep 8-12" from this fall's.
+ *
  * Topics with no date ranges, or whose dates are already in the current (or
  * a future) school year, are NOT included in the result.
  */
-export function findTopicsWithStaleDates(topics, now = new Date()) {
+export function findTopicsWithStaleDates(topics, now = new Date(), knownSchoolYearStart) {
     const result = [];
     for (const topic of topics) {
         const ranges = findDateRanges(topic.name);
@@ -216,7 +238,7 @@ export function findTopicsWithStaleDates(topics, now = new Date()) {
         // Pair each range with how many years it needs to shift (0 or -1 = skip).
         const rangeShifts = [];
         for (const range of ranges) {
-            const n = yearsBehindCurrent(range, now);
+            const n = yearsBehindCurrent(range, now, knownSchoolYearStart);
             if (n > 0)
                 rangeShifts.push({ range, n });
         }

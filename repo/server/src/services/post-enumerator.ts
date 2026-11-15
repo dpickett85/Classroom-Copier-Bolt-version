@@ -90,7 +90,7 @@ export function orderingKey(a: Orderable, b: Orderable): number {
   return 0
 }
 
-async function drain<T>(
+export async function drain<T>(
   fetchPage: (pageToken: string | null) => Promise<{ items: T[]; nextPageToken: string | null }>,
   onPage?: () => Promise<void>,
 ): Promise<{ items: T[]; calls: number }> {

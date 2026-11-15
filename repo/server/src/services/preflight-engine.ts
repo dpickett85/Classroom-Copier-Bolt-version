@@ -25,13 +25,19 @@ import type {
   TopicReuseDisclosure,
   TopicDateUpdate,
 } from '@classroom-copier/shared'
-import { normalizeTitle, findTopicsWithStaleDates } from '@classroom-copier/shared'
+import { normalizeTitle, findTopicsWithStaleDates, currentSchoolYear } from '@classroom-copier/shared'
+
+/** The calendar year the school year containing `date` began in. */
+function schoolYearStartOf(date: Date): number {
+  return currentSchoolYear(date).startYear
+}
 import type { ClassroomProvider } from '../adapters/classroom-provider.interface.js'
 import type { AttachmentRef, HealthState, ProviderCourse } from '../adapters/types.js'
 import { NotFoundError } from '../adapters/types.js'
 import {
   enumerateDestination,
   enumeratePosts,
+  drain,
   typeLabel,
   type DestinationPost,
   type EnumeratedPost,
@@ -176,8 +182,15 @@ export class PreflightEngine {
       )
     const health = await this.provider.getAttachmentHealth(refs)
 
+    // DRAIN the topics list — a single page of Google's Topics API caps at 30,
+    // so an un-paginated read silently hid every topic past the first page from
+    // the date-shift and reuse disclosures (the picker and the transfer both
+    // paginate; the scan was the only caller that did not).
+    const { items: drainedTopics } = await drain(
+      (pageToken) => this.provider.listTopics(input.sourceCourseId, { pageToken }),
+    )
     const topicNames = new Map<string, string>()
-    for (const topic of (await this.provider.listTopics(input.sourceCourseId)).items) {
+    for (const topic of drainedTopics) {
       topicNames.set(topic.id, topic.name)
     }
 
@@ -210,8 +223,24 @@ export class PreflightEngine {
       })
     }
 
+    // The source course's own school year, from the creation dates of the posts
+    // being copied: a course whose oldest post was created in (say) September
+    // 2025 belongs to the 2025-26 school year. Handed to the date-shifter so a
+    // dated topic shifts by exactly that gap — the old per-date proximity guess
+    // could not tell last fall's "Sep 8-12" from this fall's, so in the fall
+    // months NO same-season date was ever flagged as stale. A course with no
+    // dated posts (or an unresolvable year) falls back to proximity.
+    const oldestPostTime = Math.min(
+      ...scopedPosts.map((post) => post.creationTime.getTime()),
+    )
+    const sourceSchoolYearStart = Number.isFinite(oldestPostTime)
+      ? schoolYearStartOf(new Date(oldestPostTime))
+      : undefined
+
     const topicDateUpdates = findTopicsWithStaleDates(
       scopeTopicNames.map(([id, name]) => ({ id, name })),
+      new Date(),
+      sourceSchoolYearStart,
     )
 
     const scanId = `scan-${crypto.randomUUID()}`
