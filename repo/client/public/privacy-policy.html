@@ -58,8 +58,16 @@
         font-size: 19px; margin: 32px 0 8px;
       }
       h2:first-child { margin-top: 0; }
+      h3 {
+        font-family: 'Public Sans', system-ui, sans-serif; font-weight: 600;
+        font-size: 15px; margin: 18px 0 6px;
+      }
       p, li { font-size: 15px; margin: 0 0 10px; }
       ul { margin: 0 0 10px; padding-left: 22px; }
+      code {
+        font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 13px;
+        background: var(--paper-1); padding: 1px 5px; border-radius: 4px;
+      }
       a { color: var(--teal-700); font-weight: 600; text-decoration: underline; }
       strong { font-weight: 600; }
       footer {
@@ -83,100 +91,195 @@
       </div>
       <header>
         <h1>Privacy Policy for Classroom Copier</h1>
-        <p class="updated">Last Updated: November 5, 2026</p>
+        <p class="updated">Last Updated: November 16, 2026</p>
       </header>
       <main>
         <h2>1. Introduction</h2>
         <p>
-          Welcome to Classroom Copier ("we," "our," or "us"). We respect your privacy and are
-          committed to protecting the information you share with us when using our web application
-          to duplicate and manage Google Classroom courses and related Google Drive resources.
+          Welcome to Classroom Copier ("we," "our," or "us"). Classroom Copier is a web
+          application that copies classwork — assignments, questions, materials, and topics —
+          from one of your own Google Classroom courses into another, as drafts that only you
+          can see until you publish them. This policy explains exactly what Google user data we
+          access, how we use it, who we share it with, how we protect it, and how long we keep it.
+        </p>
+        <p>
+          Classroom Copier's use of information received from Google APIs adheres to the
+          Google API Services User Data Policy, including the Limited Use requirements.
         </p>
 
-        <h2>2. Information We Access and Collect</h2>
+        <h2>2. Google Account Permissions We Request</h2>
         <p>
-          Classroom Copier integrates directly with your Google Account using official Google APIs.
-          We access only the minimum information necessary to provide our service:
+          When you sign in, Google shows you the exact permissions below. Each one maps to a
+          specific feature you use in the app:
         </p>
         <ul>
           <li>
-            <strong>Account Information:</strong> Basic profile details (such as your Google account
-            email address and name) provided during sign-in to identify your session.
+            <strong>See, edit, create, and permanently delete your Google Classroom classes</strong>
+            (<code>classroom.courses</code>): lists the courses you teach so you can pick a source
+            and a destination, reads course details, and creates draft classwork in the
+            destination course you chose. The app never deletes, edits, or archives any of your
+            classes; the "delete" wording is part of Google's standard description of this
+            permission, not something the app does.
           </li>
           <li>
-            <strong>Google Classroom Data:</strong> Access to your Google Classroom courses,
-            coursework, assignments, and topics strictly to read source course content and duplicate
-            it to target courses per your request.
+            <strong>See, create, and edit topics in Google Classroom</strong>
+            (<code>classroom.topics</code>): reads the topic headings in your source course and
+            creates the matching topic headings in the destination course, so copied classwork
+            is organized the same way.
           </li>
           <li>
-            <strong>Google Drive Data:</strong> Temporary access to Google Drive files attached to
-            your Classroom courses strictly for the purpose of copying and linking those resources
-            to your newly created courses.
+            <strong>See, create, and edit coursework items including assignments, questions, and
+            grades</strong> (<code>classroom.coursework.students</code>): reads the assignments,
+            quizzes, and questions in your source course and creates copies of them as drafts in
+            the destination course. The app does not view, change, or return grades for any
+            student; that wording is part of Google's standard description of this permission.
+          </li>
+          <li>
+            <strong>See, edit, and create classwork materials in Google Classroom</strong>
+            (<code>classroom.courseworkmaterials</code>): reads the materials (readings, resources,
+            links) in your source course and creates copies of them as drafts in the destination
+            course.
+          </li>
+          <li>
+            <strong>See information about your Google Drive files</strong>
+            (<code>drive.metadata.readonly</code>): before copying, the app checks whether each
+            attached Drive file still exists, has been moved to the trash, or is restricted so
+            copies are impossible — and tells you before the copy runs.
+          </li>
+          <li>
+            <strong>See, edit, create, and delete only the specific Google Drive files you use
+            with this app</strong> (<code>drive.file</code>): when you choose "Copy to My Drive"
+            for a restricted file, the app creates a copy of that one file in your own Drive so
+            you own it. The app cannot see or touch any other Drive file.
+          </li>
+          <li>
+            <strong>See your primary Google Account email address</strong> and
+            <strong>your personal info</strong> (<code>openid</code>, <code>userinfo.email</code>,
+            <code>userinfo.profile</code>): identifies who you are when you sign in and shows your
+            name and email in the app's header.
           </li>
         </ul>
-
-        <h2>3. How We Use Your Information</h2>
         <p>
-          We use your data exclusively to execute the operations you explicitly request, including:
+          Classroom Copier does not request permission to read your email, calendar, contacts,
+          photos, or any other Google services, and it never acts on courses it was not pointed
+          at by you.
         </p>
+
+        <h2>3. What Data We Access and How We Use It</h2>
+        <p>We access Google user data only while performing a copy you explicitly requested:</p>
         <ul>
-          <li>Authenticating your account.</li>
           <li>
-            Fetching existing course structures and duplicating them into new Google Classroom
-            courses.
+            <strong>Course lists, titles, and topics</strong> — read to show you a picker of your
+            courses and to reproduce the topic structure in the destination course.
           </li>
           <li>
-            Copying attached Google Drive materials to organize them for your new classes.
+            <strong>Classwork content</strong> (titles, descriptions, point values, question
+            settings, attachments) — read from the source course solely to create draft copies in
+            the destination course you chose.
+          </li>
+          <li>
+            <strong>Drive file status</strong> (exists / in trash / copy-permission) — read for
+            attachments in the source course, to warn you before a copy runs.
+          </li>
+          <li>
+            <strong>Drive file copies</strong> — created only when you choose "Copy to My Drive"
+            for a specific file the app flagged.
+          </li>
+          <li>
+            <strong>Your name, email address, and profile picture URL</strong> — used to identify
+            your session and show which account is signed in.
           </li>
         </ul>
-        <p>We do NOT:</p>
+        <p>
+          We do not use Google user data for advertising, marketing, or profiling. We do not sell
+          or rent it. We do not use it to train AI or machine-learning models, and we do not
+          transfer it to any AI/ML service. Humans do not read your Classroom or Drive content;
+          it is processed only by the automated copy operation you started.
+        </p>
+
+        <h2>4. What We Store</h2>
         <ul>
-          <li>Sell, rent, or trade your personal data or Google user data to any third parties.</li>
-          <li>Use your Google data for advertising, marketing, or targeting purposes.</li>
           <li>
-            Store your Google Drive files or Google Classroom contents on our servers beyond what is
-            necessary to process your immediate requests.
+            <strong>Access token, encrypted.</strong> After you sign in, we store the short-lived
+            Google access token (about one hour) encrypted at rest. It is used only to make the
+            Classroom and Drive API calls you request. We do not request or store a refresh
+            token: when the hour ends, the app asks you to sign in again rather than holding a
+            long-lived credential. Signing out revokes the token with Google immediately.
+          </li>
+          <li>
+            <strong>Your account identity</strong> (Google account id, name, email) — so the app
+            can recognize you on your next visit and show only your own courses and jobs.
+          </li>
+          <li>
+            <strong>Transfer records.</strong> We keep a record of each copy you run — the source
+            and destination course names, when it ran, and the outcome of each item (copied,
+            skipped, failed, and why). These records let you see a completion summary, resume an
+            interrupted copy, and detect duplicates on a re-run. They contain titles and status
+            codes, never the contents of your files.
+          </li>
+          <li>
+            <strong>Pre-flight scan results.</strong> Before copying, the app stores a snapshot of
+            what it found (item titles, topics, attachment issues) so the copy is built from the
+            same picture you approved. Snapshots expire automatically.
+          </li>
+        </ul>
+        <p>
+          We do <strong>not</strong> store the contents of your Google Drive files or the body
+          text of your Classroom materials on our servers.
+        </p>
+
+        <h2>5. Data Sharing and Transfer</h2>
+        <p>
+          We do not share, sell, or transfer Google user data to any third party, except the
+          hosting provider that runs the service for us: Classroom Copier's API and website run
+          on Render, and its encrypted database is hosted alongside the application. These
+          providers process data only to operate the service, under contractual confidentiality
+          and security obligations. Google user data never reaches advertisers, data brokers, or
+          any other third party.
+        </p>
+
+        <h2>6. How We Protect Your Data</h2>
+        <ul>
+          <li>All traffic between your browser, our API, and Google travels over HTTPS/TLS.</li>
+          <li>
+            Google access tokens are encrypted at rest using authenticated encryption (AES-256-GCM)
+            with keys held outside the database, so a database copy alone cannot yield usable tokens.
+          </li>
+          <li>
+            Access is scoped: every request your browser makes is checked against your session,
+            and every course operation is checked against course ownership, so one account can
+            never read or copy another teacher's courses.
+          </li>
+          <li>Access tokens expire within about one hour, and no refresh tokens are stored.</li>
+        </ul>
+
+        <h2>7. Data Retention and Deletion</h2>
+        <ul>
+          <li>
+            <strong>Access tokens:</strong> revoked the moment you click Sign out, and useless to
+            us after roughly an hour in any case.
+          </li>
+          <li>
+            <strong>Transfer and scan records:</strong> kept so you can review your history and
+            resume interrupted copies. You can clear them by signing out and disconnecting the
+            app, or contact us and we will delete them.
+          </li>
+          <li>
+            <strong>Everything:</strong> you can revoke Classroom Copier's access to your Google
+            Account at any time in your
+            <a href="https://myaccount.google.com/permissions">Google Account — Third-party apps
+            with account access</a> settings. Revoking access stops all future data access
+            immediately.
           </li>
         </ul>
 
-        <h2>4. Data Retention and Storage</h2>
-        <p>We do not maintain a permanent database of your Google Classroom or Drive contents.</p>
-        <p>
-          Access tokens received via Google OAuth are stored encrypted and used solely to perform
-          actions on your behalf. They are refreshed as needed so you don't have to reconnect your
-          account every session.
-        </p>
-        <p>
-          We retain a record of the transfers you run (courses, dates, and per-item outcomes) so you
-          can review a job's history and resume an interrupted transfer. These records contain no
-          Google Drive file contents or Classroom material.
-        </p>
-        <p>
-          You may revoke Classroom Copier's access to your Google Account at any time via your
-          Google Account Third-Party Security Settings.
-        </p>
-
-        <h2>5. Third-Party Services</h2>
-        <p>
-          Classroom Copier runs using cloud hosting services (such as Render) to handle API requests
-          securely. These infrastructure providers process data in accordance with strict security
-          standards and only as necessary to run our application.
-        </p>
-
-        <h2>6. Security</h2>
-        <p>
-          We implement standard security measures to protect your information, including encrypted
-          transmission via HTTPS. However, no method of transmission over the internet is 100%
-          secure.
-        </p>
-
-        <h2>7. Changes to This Privacy Policy</h2>
+        <h2>8. Changes to This Privacy Policy</h2>
         <p>
           We may update this Privacy Policy from time to time. Any changes will be posted on this
           page with an updated revision date.
         </p>
 
-        <h2>8. Contact Us</h2>
+        <h2>9. Contact Us</h2>
         <p>
           If you have any questions or concerns about this Privacy Policy or how your data is
           handled, please contact us at:
