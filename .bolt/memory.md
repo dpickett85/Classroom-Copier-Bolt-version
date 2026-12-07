@@ -18,17 +18,19 @@
 
 - Hosting/deployment: Render, source on GitHub.
 - OAuth scopes (exact list used in verification): `openid`, `userinfo.email`, `userinfo.profile`, `classroom.courses`, `classroom.topics`, `classroom.coursework.students`, `classroom.courseworkmaterials`, `drive.metadata.readonly`, `drive.file`. No other scopes requested.
-- Google's verification reviewer requires per-scope justifications, capped at 1000 characters each, structured as: why needed (concrete features) → how used (specific API fields) → why narrower scopes are insufficient (name alternatives and why each fails).
-- Justifications drafted for `classroom.courses` (listing courses + creating draft coursework via courses.courseWork endpoints; `classroom.courses.readonly` can't create) and `drive.metadata.readonly` (pre-flight attachment health checks via capabilities.canCopy; attached files aren't app-created so `drive.file` can't see them; read-only, metadata-only) — both ~850–900 chars with headroom.
-- Least-privilege posture: app never reads/writes grades or submissions; `drive.file` only copies a single permission-restricted file on explicit teacher request.
-- Security: HTTPS in transit, AES-256-GCM encryption of OAuth tokens at rest, ownership checks on every operation.
-- Privacy policy must name every scope, its feature, data use, third parties (hosting only), retention/deletion, and a Limited Use compliance statement.
-- Verification in progress for project "classroom-copier-production" (Project No. 593007288456) after reviewer flagged scope mismatch and disclosure gaps.
-- User decided NOT to provide test credentials to Google; reply email drafted with that item omitted.
-- Deployment URL and demo video are prerequisites before sending the verification reply.
+- Codebase already requests exactly these nine scopes; the reviewer's "scope discrepancy" is treated as a Console/consent-screen display issue, not a code issue. Reply strategy: state no code changes are needed, fix consent-screen/Data Access display, point to new video.
+- Google's reviewer wants justifications that bridge backend operations to the maximum extent of user-facing features, not just API-call descriptions. Justifications were rewritten accordingly:
+  - `classroom.courses`: full visibility of the teacher's own course list in the picker + draft-only creation in the one explicitly selected destination via courses.courseWork/courseWorkMaterials endpoints; `classroom.courses.readonly` can't create; app never deletes/updates/archives courses or changes settings/enrollment.
+  - `drive.metadata.readonly`: powers the pre-flight health report over 100% of attachments (trashed + capabilities.canCopy fields only, read-only metadata); `drive.file` can't see pre-existing attachments; teacher can optionally copy a restricted file via `drive.file`.
+- Reviewer requires per-scope justifications capped at 1000 chars.
+- Verification in progress for project "classroom-copier-production" (Project No. 593007288456).
+- Second-round reviewer reply received: re-flagged both justifications as insufficient, cited scope discrepancy, and demanded a new comprehensive demo video and test credentials.
+- New demo video requirements per reviewer: demonstrate full functionality of `drive.metadata.readonly` and `classroom.courses` at maximum user-facing extent; show "source account impact" (drafts visible in the real destination course in the Google Classroom UI after transfer); consent screen with all scopes expanded/readable ("Show all services" if obscured); scopes in app/manifest must string-match Cloud Console configuration. App stays "In Production"; new scopes triggered only in staging if live users exist.
+- User decided NOT to provide test credentials to Google; this is the second consecutive email requesting them. Low-risk fallback identified if refused again: a disposable account containing only a scratch course, with no authentication blockers.
 
 ## Open questions & assumptions
 
 - Privacy policy URL assumed to be `https://<app>.onrender.com/privacy-policy.html` (unconfirmed).
-- Demo video not yet confirmed live; expected to show sign-in, expanded consent screen scopes, course selection, pre-flight scan, and completed transfer.
+- Need to verify Cloud Console Data Access screen shows exactly the nine scopes and that the live consent flow displays all nine expanded before replying.
+- User must decide on the disposable test-account fallback before sending the reply, given repeated reviewer requests for credentials.
 - Unresolved: how user will respond if Google insists on test credentials despite refusal.
